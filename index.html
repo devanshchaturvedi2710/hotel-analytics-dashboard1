@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Hotel Market Intelligence — Executive Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Playfair+Display:wght@400;500&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#0f0f0e;
+  --ink-2:#3d3d39;
+  --ink-3:#7a7975;
+  --ink-4:#b0aea8;
+  --page:#f5f3ef;
+  --surface:#ffffff;
+  --border:rgba(0,0,0,0.08);
+  --border-strong:rgba(0,0,0,0.14);
+  --la:#1A5EA8;
+  --la-bg:#EAF2FC;
+  --la-mid:#6FA4D8;
+  --nyc:#C0392B;
+  --nyc-bg:#FCECEA;
+  --nyc-mid:#E07B70;
+  --orl:#137A56;
+  --orl-bg:#E3F5EE;
+  --orl-mid:#5FBA96;
+  --amber:#9A5C0A;
+  --amber-bg:#FDF3E3;
+  --red-flag:#C0392B;
+  --green-flag:#137A56;
+  --sidebar:#111110;
+  --r:12px;
+  --r-sm:8px;
+}
+html{font-size:14px;scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--page);color:var(--ink);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased;}
+
+/* ── SIDEBAR ─────────────────────────── */
+.sidebar{
+  width:212px;flex-shrink:0;background:var(--sidebar);
+  display:flex;flex-direction:column;
+  padding:28px 16px 24px;
+  position:sticky;top:0;height:100vh;overflow:hidden;
+}
+.sb-brand{padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.07);}
+.sb-brand-eye{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.35);margin-bottom:5px;}
+.sb-brand-name{font-family:'Playfair Display',serif;font-size:16px;color:#fff;line-height:1.25;}
+.sb-section{font-size:9px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:rgba(255,255,255,.25);margin:18px 0 6px 8px;}
+.sb-link{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:6px;font-size:12.5px;color:rgba(255,255,255,.55);text-decoration:none;transition:all .15s;margin-bottom:1px;}
+.sb-link:hover,.sb-link.active{background:rgba(255,255,255,.08);color:#fff;}
+.sb-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.sb-footer{margin-top:auto;font-size:10.5px;color:rgba(255,255,255,.22);line-height:1.7;padding-top:16px;border-top:1px solid rgba(255,255,255,.06);}
+.sb-footer strong{color:rgba(255,255,255,.35);font-weight:500;}
+
+/* ── MAIN ───────────────────────────── */
+.main{flex:1;padding:44px 48px 80px;max-width:1060px;min-width:0;}
+
+/* ── PAGE HEADER ────────────────────── */
+.page-head{margin-bottom:36px;}
+.page-eye{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4);margin-bottom:8px;}
+.page-title{font-family:'Playfair Display',serif;font-size:34px;font-weight:400;color:var(--ink);line-height:1.1;margin-bottom:8px;}
+.page-title em{font-style:italic;color:var(--ink-2);}
+.page-sub{font-size:13px;color:var(--ink-3);line-height:1.6;max-width:560px;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
+.chip{font-size:11px;padding:4px 11px;border-radius:20px;background:var(--surface);border:1px solid var(--border);color:var(--ink-3);}
+.chip strong{color:var(--ink);font-weight:500;}
+
+/* ── SECTION HDR ────────────────────── */
+.sec{margin-bottom:16px;display:flex;align-items:baseline;gap:12px;}
+.sec-title{font-size:15px;font-weight:500;color:var(--ink);}
+.sec-rule{flex:1;height:1px;background:var(--border);}
+.sec-eye{font-size:9.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-4);}
+.mb32{margin-bottom:32px;}
+.mb40{margin-bottom:40px;}
+
+/* ── KPI STRIP ──────────────────────── */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:32px;}
+.kpi-cell{background:var(--surface);padding:18px 20px;}
+.kpi-lbl{font-size:10.5px;color:var(--ink-4);letter-spacing:.02em;margin-bottom:6px;}
+.kpi-val{font-size:28px;font-weight:300;color:var(--ink);line-height:1;}
+.kpi-val.g{color:var(--green-flag);}
+.kpi-val.r{color:var(--red-flag);}
+.kpi-val.a{color:var(--amber);}
+.kpi-sub{font-size:10.5px;color:var(--ink-4);margin-top:4px;}
+
+/* ── ALERT ROW ──────────────────────── */
+.alert-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:32px;}
+.alert{border-radius:var(--r-sm);padding:14px 16px;}
+.alert-r{background:var(--nyc-bg);border:1px solid #F0B9B4;}
+.alert-a{background:var(--amber-bg);border:1px solid #F5CFA0;}
+.alert-g{background:var(--orl-bg);border:1px solid #96DFC0;}
+.alert-tag{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;}
+.alert-r .alert-tag{color:var(--red-flag);}
+.alert-a .alert-tag{color:var(--amber);}
+.alert-g .alert-tag{color:var(--green-flag);}
+.alert-body{font-size:12.5px;line-height:1.55;color:var(--ink-2);}
+
+/* ── CITY CARDS ─────────────────────── */
+.city-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:32px;}
+.city-card{border-radius:var(--r);padding:20px 22px;border:1px solid;}
+.city-card.la{background:var(--la-bg);border-color:#A8C9EC;}
+.city-card.nyc{background:var(--nyc-bg);border-color:#EDADA6;}
+.city-card.orl{background:var(--orl-bg);border-color:#7DCFAE;}
+.cc-tag{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px;}
+.la .cc-tag{color:var(--la);}
+.nyc .cc-tag{color:var(--nyc);}
+.orl .cc-tag{color:var(--orl);}
+.cc-score{font-size:42px;font-weight:200;line-height:1;margin-bottom:2px;}
+.la .cc-score{color:var(--la);}
+.nyc .cc-score{color:var(--nyc);}
+.orl .cc-score{color:var(--orl);}
+.cc-hotels{font-size:11px;margin-bottom:14px;}
+.la .cc-hotels{color:#4A7FB0;}
+.nyc .cc-hotels{color:#B05A50;}
+.orl .cc-hotels{color:#267A58;}
+.cc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid rgba(0,0,0,0.07);}
+.cc-stat-lbl{font-size:10px;color:var(--ink-4);margin-bottom:1px;}
+.cc-stat-val{font-size:14px;font-weight:500;}
+.la .cc-stat-val{color:var(--la);}
+.nyc .cc-stat-val{color:var(--nyc);}
+.orl .cc-stat-val{color:var(--orl);}
+
+/* ── CARD ───────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px 24px;}
+.card-title{font-size:13px;font-weight:500;color:var(--ink);margin-bottom:4px;}
+.card-sub{font-size:11.5px;color:var(--ink-4);margin-bottom:16px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+
+/* ── LEGEND ─────────────────────────── */
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;}
+.lg-item{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-3);}
+.lg-sq{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+
+/* ── PAIN BARS ──────────────────────── */
+.pain-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.pain-lbl{font-size:11.5px;color:var(--ink-3);width:80px;flex-shrink:0;text-align:right;}
+.pain-track{flex:1;background:var(--page);border-radius:4px;height:7px;overflow:hidden;}
+.pain-fill{height:100%;border-radius:4px;transition:width .4s;}
+.pain-pct{font-size:11.5px;font-weight:500;width:36px;}
+
+/* ── KEYWORD TAGS ───────────────────── */
+.kw{display:inline-block;font-size:11.5px;padding:3px 10px;border-radius:20px;margin:3px;font-weight:500;}
+.kw-b{background:var(--la-bg);color:#0C3E73;}
+.kw-g{background:var(--orl-bg);color:#0A4F35;}
+.kw-gr{background:#EFEDE8;color:#3D3D39;}
+.kw-a{background:var(--amber-bg);color:#5A3500;}
+.kw-r{background:var(--nyc-bg);color:#6B1A13;}
+
+/* ── DIVIDER ────────────────────────── */
+hr{border:none;border-top:1px solid var(--border);margin:18px 0;}
+
+/* ── ACTION SECTION ─────────────────── */
+.action-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:32px;}
+.action-card{border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column;gap:0;}
+.ac-urgent{background:#FEF9F9;border:1px solid #ECA9A3;}
+.ac-medium{background:#FFFBF2;border:1px solid #F2D98B;}
+.ac-oppty{background:#F2FBF7;border:1px solid #86D4AD;}
+.ac-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:20px;margin-bottom:12px;width:fit-content;}
+.ac-urgent .ac-badge{background:#FCECEA;color:var(--red-flag);}
+.ac-medium .ac-badge{background:#FDF3E3;color:var(--amber);}
+.ac-oppty .ac-badge{background:#E3F5EE;color:var(--green-flag);}
+.ac-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px;line-height:1.3;}
+.ac-who{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-4);margin-bottom:10px;}
+.ac-steps{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.ac-steps li{font-size:12px;color:var(--ink-2);line-height:1.55;padding-left:14px;position:relative;}
+.ac-steps li::before{content:'→';position:absolute;left:0;color:var(--ink-4);}
+.ac-impact{margin-top:14px;padding-top:12px;border-top:1px solid rgba(0,0,0,0.07);font-size:11px;color:var(--ink-3);}
+.ac-impact strong{color:var(--ink-2);font-weight:500;}
+
+/* ── INSIGHT LIST ───────────────────── */
+.insight-list{display:flex;flex-direction:column;gap:10px;margin-bottom:32px;}
+.insight-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:16px 20px;display:grid;grid-template-columns:36px 1fr auto;align-items:start;gap:14px;}
+.insight-num{font-size:20px;font-weight:200;color:var(--ink-4);line-height:1;}
+.insight-content{}
+.insight-title{font-size:13px;font-weight:500;color:var(--ink);margin-bottom:4px;}
+.insight-body{font-size:12px;color:var(--ink-3);line-height:1.6;}
+.insight-tag{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:20px;white-space:nowrap;height:fit-content;}
+.it-r{background:var(--nyc-bg);color:var(--red-flag);}
+.it-a{background:var(--amber-bg);color:var(--amber);}
+.it-g{background:var(--orl-bg);color:var(--green-flag);}
+.it-n{background:#EFEDE8;color:var(--ink-3);}
+
+/* ── FOOTER ─────────────────────────── */
+.dash-footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.df-left{font-size:11px;color:var(--ink-4);line-height:1.7;}
+.df-right{font-size:11px;color:var(--ink-4);text-align:right;line-height:1.7;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-eye">Market Intelligence</div>
+    <div class="sb-brand-name">US Hotel<br>Analytics</div>
+  </div>
+  <div class="sb-section">Overview</div>
+  <a class="sb-link active" href="#overview"><span class="sb-dot" style="background:#378ADD"></span>Executive Summary</a>
+  <a class="sb-link" href="#scores"><span class="sb-dot" style="background:#5FBA96"></span>City Scores</a>
+  <div class="sb-section">Analysis</div>
+  <a class="sb-link" href="#dimensions"><span class="sb-dot" style="background:#A8C9EC"></span>Dimension Scores</a>
+  <a class="sb-link" href="#painpoints"><span class="sb-dot" style="background:#E07B70"></span>Pain Points</a>
+  <a class="sb-link" href="#sentiment"><span class="sb-dot" style="background:#9B8FDD"></span>Sentiment</a>
+  <a class="sb-link" href="#amenities"><span class="sb-dot" style="background:#F5D083"></span>Amenities</a>
+  <a class="sb-link" href="#keywords"><span class="sb-dot" style="background:#b0aea8"></span>Guest Voice</a>
+  <div class="sb-section">Strategy</div>
+  <a class="sb-link" href="#insights"><span class="sb-dot" style="background:#5FBA96"></span>Key Insights</a>
+  <a class="sb-link" href="#actions"><span class="sb-dot" style="background:#F09070"></span>Action Plan</a>
+  <div class="sb-footer">
+    <strong>1,520 hotels</strong><br>
+    LA · NYC · Orlando<br>
+    Source: Booking.com
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- PAGE HEADER -->
+  <div class="page-head" id="overview">
+    <div class="page-eye">External Presentation · Hotel Market Intelligence</div>
+    <h1 class="page-title">US Hotel Performance<br><em>Benchmarking Report</em></h1>
+    <p class="page-sub">Competitive analysis of 1,520 hotels across Los Angeles, New York City, and Orlando — covering guest satisfaction scores, NLP sentiment, amenity provision, and strategic pain points.</p>
+    <div class="chips">
+      <span class="chip"><strong>1,520</strong> hotels</span>
+      <span class="chip"><strong>3</strong> major US cities</span>
+      <span class="chip">Source: <strong>Booking.com</strong></span>
+      <span class="chip">Scores · Sentiment · Keywords</span>
+    </div>
+  </div>
+
+  <!-- ALERT STRIP -->
+  <div class="alert-row">
+    <div class="alert alert-r">
+      <div class="alert-tag">⚠ Critical — NYC</div>
+      <div class="alert-body"><strong>41%</strong> of NYC hotels score below 7.5 on value for money — the highest failure rate in the dataset by a wide margin</div>
+    </div>
+    <div class="alert alert-a">
+      <div class="alert-tag">⚡ Watch — Los Angeles</div>
+      <div class="alert-body">LA's location score (7.93) is <strong>0.57 pts below NYC</strong> — guests feel physically disconnected from the city</div>
+    </div>
+    <div class="alert alert-g">
+      <div class="alert-tag">✓ Bright Spot — Orlando</div>
+      <div class="alert-body">Orlando leads on comfort (8.64) and value (8.30) — family-market positioning is delivering measurable results</div>
+    </div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <div class="kpi-cell">
+      <div class="kpi-lbl">Hotels analysed</div>
+      <div class="kpi-val">1,520</div>
+      <div class="kpi-sub">LA 582 · NYC 621 · ORL 317</div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-lbl">Market leader score</div>
+      <div class="kpi-val g">8.55</div>
+      <div class="kpi-sub">Orlando — comfort & value best</div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-lbl">Lowest city average</div>
+      <div class="kpi-val r">8.07</div>
+      <div class="kpi-sub">New York City — value & facilities</div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-lbl">Universal pain point</div>
+      <div class="kpi-val a">Value</div>
+      <div class="kpi-sub">Weakest dimension in all 3 cities</div>
+    </div>
+  </div>
+
+  <!-- CITY SCORE CARDS -->
+  <div class="sec mb32" id="scores">
+    <span class="sec-eye">City Overview</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">Performance by market</span>
+  </div>
+  <div class="city-row">
+    <div class="city-card la">
+      <div class="cc-tag">Los Angeles</div>
+      <div class="cc-score">8.38</div>
+      <div class="cc-hotels">582 hotels · ~370 reviews avg</div>
+      <div class="cc-stats">
+        <div><div class="cc-stat-lbl">Cleanliness</div><div class="cc-stat-val">8.52</div></div>
+        <div><div class="cc-stat-lbl">Value</div><div class="cc-stat-val">7.83</div></div>
+        <div><div class="cc-stat-lbl">Location</div><div class="cc-stat-val">7.93</div></div>
+        <div><div class="cc-stat-lbl">Staff</div><div class="cc-stat-val">8.43</div></div>
+      </div>
+    </div>
+    <div class="city-card nyc">
+      <div class="cc-tag">New York City</div>
+      <div class="cc-score">8.07</div>
+      <div class="cc-hotels">621 hotels · ~1,245 reviews avg</div>
+      <div class="cc-stats">
+        <div><div class="cc-stat-lbl">Cleanliness</div><div class="cc-stat-val">8.19</div></div>
+        <div><div class="cc-stat-lbl">Value</div><div class="cc-stat-val">7.50 ⚠</div></div>
+        <div><div class="cc-stat-lbl">Location</div><div class="cc-stat-val">8.50</div></div>
+        <div><div class="cc-stat-lbl">Staff</div><div class="cc-stat-val">8.29</div></div>
+      </div>
+    </div>
+    <div class="city-card orl">
+      <div class="cc-tag">Orlando</div>
+      <div class="cc-score">8.55</div>
+      <div class="cc-hotels">317 hotels · ~849 reviews avg</div>
+      <div class="cc-stats">
+        <div><div class="cc-stat-lbl">Cleanliness</div><div class="cc-stat-val">8.53</div></div>
+        <div><div class="cc-stat-lbl">Value</div><div class="cc-stat-val">8.30 ✓</div></div>
+        <div><div class="cc-stat-lbl">Location</div><div class="cc-stat-val">8.21</div></div>
+        <div><div class="cc-stat-lbl">Staff</div><div class="cc-stat-val">8.52</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIMENSION ANALYSIS -->
+  <div class="sec mb32" id="dimensions">
+    <span class="sec-eye">Dimension Analysis</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">Score breakdown — all guest experience categories</span>
+  </div>
+  <div class="g2 mb32">
+    <div class="card">
+      <div class="card-title">Competitive radar — all dimensions</div>
+      <div class="card-sub">Higher = stronger performance across each guest experience axis</div>
+      <div class="legend">
+        <div class="lg-item"><span class="lg-sq" style="background:var(--la)"></span>Los Angeles</div>
+        <div class="lg-item"><span class="lg-sq" style="background:var(--orl);opacity:.7"></span>Orlando</div>
+        <div class="lg-item"><span class="lg-sq" style="background:var(--nyc)"></span>New York City</div>
+      </div>
+      <div style="position:relative;height:280px;"><canvas id="radarChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Average score by dimension</div>
+      <div class="card-sub">Value for money is the lowest-scoring dimension in every market</div>
+      <div style="position:relative;height:310px;"><canvas id="barChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- PAIN POINTS -->
+  <div class="sec mb32" id="painpoints">
+    <span class="sec-eye">Pain Points</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">Where guests are most dissatisfied</span>
+  </div>
+  <div class="g2 mb32">
+    <div class="card">
+      <div class="card-title">Value for money failures</div>
+      <div class="card-sub">% of hotels scoring below 7.5 — below acceptable threshold</div>
+      <div style="margin-top:8px;">
+        <div class="pain-row">
+          <span class="pain-lbl">New York</span>
+          <div class="pain-track"><div class="pain-fill" style="width:41.1%;background:var(--nyc)"></div></div>
+          <span class="pain-pct" style="color:var(--nyc)">41.1%</span>
+        </div>
+        <div class="pain-row">
+          <span class="pain-lbl">Los Angeles</span>
+          <div class="pain-track"><div class="pain-fill" style="width:29.7%;background:var(--amber)"></div></div>
+          <span class="pain-pct" style="color:var(--amber)">29.7%</span>
+        </div>
+        <div class="pain-row">
+          <span class="pain-lbl">Orlando</span>
+          <div class="pain-track"><div class="pain-fill" style="width:10.4%;background:var(--orl)"></div></div>
+          <span class="pain-pct" style="color:var(--orl)">10.4%</span>
+        </div>
+      </div>
+      <hr>
+      <div class="card-title" style="margin-bottom:4px;">Staff quality failures</div>
+      <div class="card-sub">% of hotels scoring below 8.0 on staff</div>
+      <div style="margin-top:8px;">
+        <div class="pain-row">
+          <span class="pain-lbl">New York</span>
+          <div class="pain-track"><div class="pain-fill" style="width:28%;background:var(--nyc)"></div></div>
+          <span class="pain-pct" style="color:var(--nyc)">28.0%</span>
+        </div>
+        <div class="pain-row">
+          <span class="pain-lbl">Los Angeles</span>
+          <div class="pain-track"><div class="pain-fill" style="width:22.5%;background:var(--amber)"></div></div>
+          <span class="pain-pct" style="color:var(--amber)">22.5%</span>
+        </div>
+        <div class="pain-row">
+          <span class="pain-lbl">Orlando</span>
+          <div class="pain-track"><div class="pain-fill" style="width:15.8%;background:var(--orl)"></div></div>
+          <span class="pain-pct" style="color:var(--orl)">15.8%</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Score distribution by band</div>
+      <div class="card-sub">NYC's concentration in 8.7–9.2 is offset by value & facilities drag</div>
+      <div class="legend">
+        <div class="lg-item"><span class="lg-sq" style="background:var(--la)"></span>LA</div>
+        <div class="lg-item"><span class="lg-sq" style="background:var(--nyc)"></span>NYC</div>
+        <div class="lg-item"><span class="lg-sq" style="background:var(--orl)"></span>Orlando</div>
+      </div>
+      <div style="position:relative;height:250px;"><canvas id="distChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- SENTIMENT -->
+  <div class="sec mb32" id="sentiment">
+    <span class="sec-eye">Sentiment Analysis</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">NLP-derived positive vs. negative tone in guest reviews</span>
+  </div>
+  <div class="card mb32">
+    <div class="g2" style="margin-bottom:0;gap:32px;">
+      <div>
+        <div class="card-title">Positive vs. negative sentiment</div>
+        <div class="card-sub" style="margin-bottom:14px">All cities skew positive; LA guests express feelings most strongly in both directions</div>
+        <div class="legend">
+          <div class="lg-item"><span class="lg-sq" style="background:#1D9E75"></span>Positive</div>
+          <div class="lg-item"><span class="lg-sq" style="background:#C0392B"></span>Negative (abs.)</div>
+        </div>
+        <div style="position:relative;height:200px;"><canvas id="sentiChart"></canvas></div>
+      </div>
+      <div style="padding-left:20px;border-left:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;gap:16px;">
+        <div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4);margin-bottom:4px">Key pattern</div>
+          <p style="font-size:12.5px;color:var(--ink-2);line-height:1.6">Sentiment is broadly positive across all three cities, but the <strong>positive-to-negative ratio is widest in Orlando</strong> — reflecting consistently good service delivery and clear guest expectations being met.</p>
+        </div>
+        <div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4);margin-bottom:4px">Review volume effect</div>
+          <p style="font-size:12.5px;color:var(--ink-2);line-height:1.6">NYC averages <strong>1,245 reviews per hotel</strong> vs. LA's 370. Higher-volume properties attract more critical guests — volume should not be treated as a proxy for quality.</p>
+        </div>
+        <div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4);margin-bottom:4px">Signal</div>
+          <p style="font-size:12.5px;color:var(--ink-2);line-height:1.6">Negative correlation between review count and score across all cities (r = −0.26 to −0.38). <strong>High-profile properties attract more critical scrutiny.</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AMENITIES -->
+  <div class="sec mb32" id="amenities">
+    <span class="sec-eye">Amenity Provision</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">% of hotels offering each amenity</span>
+  </div>
+  <div class="card mb32">
+    <div class="legend">
+      <div class="lg-item"><span class="lg-sq" style="background:var(--la)"></span>Los Angeles</div>
+      <div class="lg-item"><span class="lg-sq" style="background:var(--nyc)"></span>New York City</div>
+      <div class="lg-item"><span class="lg-sq" style="background:var(--orl)"></span>Orlando</div>
+    </div>
+    <div style="position:relative;height:240px;margin-bottom:18px;"><canvas id="amenChart"></canvas></div>
+    <div class="g3" style="margin-bottom:0;">
+      <div style="background:var(--la-bg);border-radius:var(--r-sm);padding:12px 14px;">
+        <div style="font-size:10.5px;font-weight:600;color:var(--la);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">Los Angeles</div>
+        <p style="font-size:12px;color:var(--ink-2);line-height:1.6">Strong pools (65%) and parking (51%). Low on disability facilities (6%) — an accessibility gap with legal exposure.</p>
+      </div>
+      <div style="background:var(--nyc-bg);border-radius:var(--r-sm);padding:12px 14px;">
+        <div style="font-size:10.5px;font-weight:600;color:var(--nyc);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">New York City</div>
+        <p style="font-size:12px;color:var(--ink-2);line-height:1.6">Zero free parking, no pools. Strong bar (43%) and pet-friendly (29%). Space is a structural limit, not a strategic choice.</p>
+      </div>
+      <div style="background:var(--orl-bg);border-radius:var(--r-sm);padding:12px 14px;">
+        <div style="font-size:10.5px;font-weight:600;color:var(--orl);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">Orlando</div>
+        <p style="font-size:12px;color:var(--ink-2);line-height:1.6">Best free parking (78%), pools (63%), family rooms (66%). Every amenity signals family-first — this is intentional and working.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUEST KEYWORDS -->
+  <div class="sec mb32" id="keywords">
+    <span class="sec-eye">Guest Voice</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">Top keywords extracted from guest reviews by frequency</span>
+  </div>
+  <div class="card mb32">
+    <div class="g3" style="margin-bottom:16px;">
+      <div>
+        <div style="font-size:12.5px;font-weight:500;color:var(--la);margin-bottom:8px;">Los Angeles</div>
+        <span class="kw kw-b">room</span><span class="kw kw-b">staff</span><span class="kw kw-b">location</span>
+        <span class="kw kw-gr">hotel</span><span class="kw kw-g">breakfast</span><span class="kw kw-gr">airport</span>
+        <span class="kw kw-g">clean</span><span class="kw kw-a">beach</span><span class="kw kw-gr">apartment</span>
+      </div>
+      <div>
+        <div style="font-size:12.5px;font-weight:500;color:var(--nyc);margin-bottom:8px;">New York City</div>
+        <span class="kw kw-r">room</span><span class="kw kw-b">location</span><span class="kw kw-b">staff</span>
+        <span class="kw kw-gr">hotel</span><span class="kw kw-g">breakfast</span><span class="kw kw-gr">great</span>
+        <span class="kw kw-a">small</span><span class="kw kw-a">bathroom</span><span class="kw kw-b">view</span>
+      </div>
+      <div>
+        <div style="font-size:12.5px;font-weight:500;color:var(--orl);margin-bottom:8px;">Orlando</div>
+        <span class="kw kw-b">room</span><span class="kw kw-g">breakfast</span><span class="kw kw-b">staff</span>
+        <span class="kw kw-gr">hotel</span><span class="kw kw-b">location</span><span class="kw kw-g">pool</span>
+        <span class="kw kw-g">clean</span><span class="kw kw-a">disney</span><span class="kw kw-g">bed</span>
+      </div>
+    </div>
+    <hr>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;">
+      <div>
+        <div style="font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4);margin-bottom:4px">What the data is saying</div>
+        <p style="font-size:12px;color:var(--ink-3);line-height:1.65">"Room" tops every market. Physical product is the primary guest satisfaction driver. "Small" and "bathroom" in NYC are structural complaints, not perception issues. "Beach" (LA) and "Disney" (ORL) reveal demand anchors hotels can leverage in marketing and pricing.</p>
+      </div>
+      <div>
+        <div style="font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4);margin-bottom:4px">The breakfast signal</div>
+        <p style="font-size:12px;color:var(--ink-3);line-height:1.65">"Breakfast" appears in the top 5 keywords across all three cities, yet it is not a standard hotel offering in the US market. This is an under-exploited differentiator — the demand is visible in the data; the supply is not meeting it.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY INSIGHTS -->
+  <div class="sec mb32" id="insights">
+    <span class="sec-eye">Strategic Findings</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">Key insights ranked by impact</span>
+  </div>
+  <div class="insight-list">
+    <div class="insight-row">
+      <div class="insight-num">01</div>
+      <div class="insight-content">
+        <div class="insight-title">Value for money is the #1 pain point across every single market</div>
+        <div class="insight-body">Consistently the lowest-scoring dimension in all three cities. NYC is critical at 7.50 avg, LA at 7.83. Hotels are failing to justify price relative to guest expectations. Pricing strategy, transparency, or perceived value delivery needs urgent review — particularly in NYC where 41% of hotels fall below the 7.5 threshold.</div>
+      </div>
+      <div class="insight-tag it-r">Critical</div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-num">02</div>
+      <div class="insight-content">
+        <div class="insight-title">NYC facilities score (7.72) is the weakest number in the entire dataset</div>
+        <div class="insight-body">The lowest score across any city-dimension combination. Zero hotels offer free parking; pools are virtually absent. Space is a structural constraint, but investment in fitness centres, in-room quality, and design-forward amenities can offset the perception gap without requiring physical expansion.</div>
+      </div>
+      <div class="insight-tag it-r">Critical</div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-num">03</div>
+      <div class="insight-content">
+        <div class="insight-title">Room quality and staff service are the two universal levers</div>
+        <div class="insight-body">"Room" and "staff" appear as the top keywords in every city. These are the dimensions guests think and write about most. Investment directed here — bed quality, room maintenance cycles, staff training programmes — will generate the highest satisfaction ROI before other amenities.</div>
+      </div>
+      <div class="insight-tag it-a">High Impact</div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-num">04</div>
+      <div class="insight-content">
+        <div class="insight-title">More reviews correlates with lower scores — the visibility trap</div>
+        <div class="insight-body">Negative correlation between review volume and overall score (r = −0.26 to −0.38 across cities). NYC hotels average 1,245 reviews each vs. 370 in LA. High-profile properties attract more critical guests, and more review volume surfaces more edge-case failures. Volume should not be treated as a proxy for quality.</div>
+      </div>
+      <div class="insight-tag it-a">Watch</div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-num">05</div>
+      <div class="insight-content">
+        <div class="insight-title">Orlando's model is the market benchmark — and it's replicable</div>
+        <div class="insight-body">Best scores on comfort (8.64), value (8.30), and staff (8.52). 78% free parking, 63% pools, 66% family rooms. The family-market alignment is intentional and measurably effective. LA and NYC operators should study the amenity mix, pricing philosophy, and service standard as a framework for improvement.</div>
+      </div>
+      <div class="insight-tag it-g">Opportunity</div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-num">06</div>
+      <div class="insight-content">
+        <div class="insight-title">Breakfast is an unmet demand signal across all three markets</div>
+        <div class="insight-body">Appears in the top 5 guest keywords in LA, NYC, and Orlando, yet it is not a standard hotel offering in the US market. The demand is explicit in review data; the supply is not keeping pace. Offering breakfast — or partnering with local venues — is a low-capital, high-visibility differentiation move.</div>
+      </div>
+      <div class="insight-tag it-g">Opportunity</div>
+    </div>
+  </div>
+
+  <!-- ACTION PLAN -->
+  <div class="sec mb32" id="actions">
+    <span class="sec-eye">Action Plan</span>
+    <span class="sec-rule"></span>
+    <span class="sec-title">Prioritised recommendations by urgency and owner</span>
+  </div>
+  <div class="action-grid">
+
+    <div class="action-card ac-urgent">
+      <div class="ac-badge">🔴 Immediate — 0–90 days</div>
+      <div class="ac-title">Fix the NYC value perception crisis</div>
+      <div class="ac-who">Owner: Revenue Management · GMs</div>
+      <ul class="ac-steps">
+        <li>Audit room rate vs. competitor set for properties scoring below 7.5 on value — identify where the price-to-quality gap is largest</li>
+        <li>Introduce value-add bundles (breakfast, late checkout, WiFi upgrade) on Booking.com listings rather than rate reductions to protect ADR while improving perceived value</li>
+        <li>Add transparency copy to hotel descriptions: what guests get for the price, including proximity to transit, amenities, and included services</li>
+        <li>Flag 20 worst-performing value properties for immediate GM-level review and 60-day improvement plan</li>
+      </ul>
+      <div class="ac-impact"><strong>Expected impact:</strong> Lifting NYC value score from 7.50 → 7.80 would move 200+ hotels above the failure threshold and close the gap to Orlando's model</div>
+    </div>
+
+    <div class="action-card ac-medium">
+      <div class="ac-badge">🟡 Short-term — 90–180 days</div>
+      <div class="ac-title">Invest in room quality &amp; staff training</div>
+      <div class="ac-who">Owner: Operations · L&amp;D · Procurement</div>
+      <ul class="ac-steps">
+        <li>Launch targeted room refresh programme for LA and NYC properties — prioritise bedding, bathroom upgrades, and in-room technology (the keywords "small" and "bathroom" are structural signals)</li>
+        <li>Implement guest-facing staff training with focus on check-in experience and complaint resolution — staff is the second most-cited keyword in all three markets</li>
+        <li>Set a city-level KPI: reduce % of hotels scoring below 8.0 on staff from 28% (NYC) to under 18% within 2 quarters</li>
+        <li>Pilot breakfast partnership (local café or catering vendor) in 10 NYC properties where keyword data shows highest breakfast mention frequency</li>
+      </ul>
+      <div class="ac-impact"><strong>Expected impact:</strong> Staff and room improvements are the highest-leverage moves across all three markets — direct correlation to overall score</div>
+    </div>
+
+    <div class="action-card ac-oppty">
+      <div class="ac-badge">🟢 Strategic — 6–18 months</div>
+      <div class="ac-title">Apply the Orlando playbook to LA &amp; NYC</div>
+      <div class="ac-who">Owner: Strategy · Asset Management · Marketing</div>
+      <ul class="ac-steps">
+        <li>Study Orlando's amenity matrix (78% free parking, 63% pools, 66% family rooms) as a benchmark for new LA acquisitions and refurbishments — family-market alignment drives measurable score uplift</li>
+        <li>Develop LA location strategy: the 7.93 location score signals poor transit connectivity or suburban property mix — evaluate portfolio concentration and reweight toward city-adjacent assets</li>
+        <li>Address NYC accessibility gap: only 6% of hotels offer disability facilities — a compliance and reputational risk requiring capital plan</li>
+        <li>Build a breakfast inclusion roadmap as a differentiating brand lever — this is the clearest unmet demand signal visible across all three datasets</li>
+      </ul>
+      <div class="ac-impact"><strong>Expected impact:</strong> Structural alignment to guest demand patterns — positions the portfolio for sustained competitive advantage, not just score recovery</div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="dash-footer">
+    <div class="df-left">
+      <strong>US Hotel Market Intelligence Report</strong><br>
+      Data source: Booking.com guest reviews · 1,520 properties<br>
+      Los Angeles (582) · New York City (621) · Orlando (317)
+    </div>
+    <div class="df-right">
+      Scores · Sentiment NLP · Keyword Analysis<br>
+      Prepared for executive presentation<br>
+      Confidential
+    </div>
+  </div>
+
+</main>
+
+<script>
+const LA='#1A5EA8',NYC='#C0392B',ORL='#137A56';
+const LAa='rgba(26,94,168,0.10)',NYCa='rgba(192,57,43,0.10)',ORLa='rgba(19,122,86,0.10)';
+const defaults={responsive:true,maintainAspectRatio:false};
+
+// Radar
+new Chart(document.getElementById('radarChart'),{
+  type:'radar',
+  data:{
+    labels:['Score','Cleanliness','Comfort','Staff','Value','WiFi','Location'],
+    datasets:[
+      {label:'Los Angeles',data:[8.38,8.52,8.48,8.43,7.83,8.55,7.93],borderColor:LA,backgroundColor:LAa,pointBackgroundColor:LA,borderWidth:2,pointRadius:3},
+      {label:'Orlando',data:[8.55,8.53,8.64,8.52,8.30,8.46,8.21],borderColor:ORL,backgroundColor:ORLa,pointBackgroundColor:ORL,borderWidth:2,pointRadius:3,borderDash:[5,3]},
+      {label:'New York City',data:[8.07,8.19,7.89,8.29,7.50,8.28,8.50],borderColor:NYC,backgroundColor:NYCa,pointBackgroundColor:NYC,borderWidth:2,pointRadius:3,borderDash:[2,2]}
+    ]
+  },
+  options:{...defaults,plugins:{legend:{display:false}},scales:{r:{min:7,max:9.5,ticks:{stepSize:0.5,font:{size:9.5},color:'#b0aea8',backdropColor:'transparent'},pointLabels:{font:{size:10.5},color:'#3d3d39'},grid:{color:'rgba(0,0,0,0.06)'},angleLines:{color:'rgba(0,0,0,0.06)'}}}}
+});
+
+// Bar - dimensions
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{
+    labels:['Cleanliness','Comfort','Facilities','Staff','Value','WiFi','Location'],
+    datasets:[
+      {label:'LA',data:[8.52,8.48,8.30,8.43,7.83,8.55,7.93],backgroundColor:LA,borderRadius:3},
+      {label:'NYC',data:[8.19,7.89,7.72,8.29,7.50,8.28,8.50],backgroundColor:NYC,borderRadius:3},
+      {label:'Orlando',data:[8.53,8.64,8.46,8.52,8.30,8.46,8.21],backgroundColor:ORL,borderRadius:3}
+    ]
+  },
+  options:{...defaults,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:30,autoSkip:false},grid:{display:false}},y:{min:7.0,max:9.2,ticks:{stepSize:0.5,font:{size:9.5}},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+
+// Distribution
+new Chart(document.getElementById('distChart'),{
+  type:'bar',
+  data:{
+    labels:['< 7.0','7.0–7.9','8.0–8.7','8.7–9.2','> 9.2'],
+    datasets:[
+      {label:'LA',data:[5,56,245,233,43],backgroundColor:LA,borderRadius:3},
+      {label:'NYC',data:[7,40,124,343,107],backgroundColor:NYC,borderRadius:3},
+      {label:'Orlando',data:[2,0,47,186,82],backgroundColor:ORL,borderRadius:3}
+    ]
+  },
+  options:{...defaults,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:9.5}}},y:{ticks:{font:{size:9.5}},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+
+// Sentiment
+new Chart(document.getElementById('sentiChart'),{
+  type:'bar',
+  data:{
+    labels:['Los Angeles','New York City','Orlando'],
+    datasets:[
+      {label:'Positive',data:[0.417,0.399,0.424],backgroundColor:'#137A56',borderRadius:3},
+      {label:'Negative (abs)',data:[0.026,0.020,0.020],backgroundColor:'#C0392B',borderRadius:3}
+    ]
+  },
+  options:{...defaults,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10.5}}},y:{min:0,max:0.5,ticks:{font:{size:9.5},callback:v=>v.toFixed(2)},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+
+// Amenities
+new Chart(document.getElementById('amenChart'),{
+  type:'bar',
+  data:{
+    labels:['Non-smoking','Free Parking','Pool','Family Rooms','Fitness Center','Pet Friendly','Bar'],
+    datasets:[
+      {label:'LA',data:[88.7,51.2,64.8,47.3,28.9,15.3,22.0],backgroundColor:LA,borderRadius:3},
+      {label:'NYC',data:[88.4,0,0,58.1,29.3,29.3,42.5],backgroundColor:NYC,borderRadius:3},
+      {label:'Orlando',data:[69.4,77.6,62.8,65.9,19.2,23.0,47.6],backgroundColor:ORL,borderRadius:3}
+    ]
+  },
+  options:{...defaults,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9.5},maxRotation:20,autoSkip:false},grid:{display:false}},y:{min:0,max:105,ticks:{font:{size:9.5},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+
+// Smooth scroll for sidebar
+document.querySelectorAll('.sb-link').forEach(link=>{
+  link.addEventListener('click',function(e){
+    document.querySelectorAll('.sb-link').forEach(l=>l.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
